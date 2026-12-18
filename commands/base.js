@@ -411,41 +411,6 @@ function applyNewSessionIdAfterTwoFactorLogin(){
     })
 }
 
-/**
- * Remembers what a clickable element looks like and where it is, so that it can be found again
- * if the page replaces it with an identical copy before we click it.
- *
- * Returns a function that yields:
- *  - the original element while it is still attached
- *  - its replacement, if exactly one visible element under the closest surviving ancestor is identical
- *  - null otherwise.  We never guess between several candidates, since that could click the wrong thing.
- */
-const trackClickableElement = (element) => {
-    const describe = el => JSON.stringify([
-        el.nodeName,
-        ...['id', 'name', 'type', 'value', 'href', 'onclick'].map(name => el.getAttribute(name)),
-        el.textContent.trim().replace(/\s+/g, ' '),
-    ])
-
-    const description = describe(element)
-    const ancestors = []
-    for(let parent = element.parentElement; parent; parent = parent.parentElement){
-        ancestors.push(parent)
-    }
-
-    return () => {
-        if(Cypress.dom.isAttached(element)){
-            return element
-        }
-
-        const survivingAncestor = ancestors.find(ancestor => Cypress.dom.isAttached(ancestor))
-        const matches = Array.from(survivingAncestor?.getElementsByTagName(element.nodeName) ?? [])
-            .filter(el => describe(el) === description && el.checkVisibility())
-
-        return matches.length === 1 ? matches[0] : null
-    }
-}
-
 Cypress.Commands.overwrite(
     'click',
     (originalFn, subject, options) => {
@@ -493,41 +458,18 @@ Cypress.Commands.overwrite(
                 preClickWait = 1000
             }
            
-            const findCurrentElement = trackClickableElement(subject[0])
-
             cy.wait(preClickWait)
 
-            let disappearingElement = getElementThatShouldDisappearAfterClick(subject[0])
+            const disappearingElement = getElementThatShouldDisappearAfterClick(subject[0])
             const timeBeforeClick = Date.now()
             const isTwoFactorCodeSubmission = subject.attr('id') === 'two_factor_verification_code_btn'
 
-            /**
-             * REDCap can replace the element during the wait above.  For example, displayFormSaveBtnTooltip()
-             * rebuilds the floating save buttons 2 and 5 seconds after a form with embedded fields loads (D.120.0100).
-             * The element must be looked up again on every retry.  Asserting on the original subject
-             * would keep checking the detached element until the timeout.
-             */
-            cy.wrap(null, { log: false }).should(() => {
-                const element = findCurrentElement()
-                if(!element){
-                    throw new Error(`The element to click was removed from the page, and a single identical replacement could not be found: ${subject[0].outerHTML}`)
-                }
-
-                expect(element === subject[0] ? subject : Cypress.$(element)).not.to.be.disabled
-            }).then(() => {
-                const element = findCurrentElement() ?? subject[0]
-                const $el = element === subject[0] ? subject : Cypress.$(element)
-
-                if(element !== subject[0]){
-                    cy.log('The element was replaced before it could be clicked. Clicking its replacement instead.')
-
-                    if(disappearingElement === subject[0]){
-                        disappearingElement = element
-                    }
-                }
+            //If our other detachment prevention measures failed, let's check to see if it detached and deal with it
+            cy.wrap(subject).should('not.be.disabled').then($el => {
+                $el = Cypress.dom.isDetached($el) ? Cypress.$($el): $el
 
                 if(innerText.includes("Open public survey")){
-                    cy.open_survey_in_same_tab($el, openInSameTab, false)
+                    cy.open_survey_in_same_tab(subject, openInSameTab, false)
                 }
 
                 if(isTwoFactorCodeSubmission){
