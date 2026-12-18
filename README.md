@@ -17,7 +17,10 @@ CCTC has two divisions: Cancer Theme, which coordinates trial delivery, and Clin
 `redcap_val` is periodically synced with Vanderbilt's `main` by merge (not rebase), so the CCTC changes stay in history.
 
 - **Last sync:** 2026-10-29, Vanderbilt `main` at `11c34bc` (2026-10-26). It brings upstream's fixes for REDCap 17.5.7 (the security-hardening release), including removal of the "I add an event named ..." and "I click on the Edit/Delete image for the event named ..." steps.
-- **Current CCTC tag:** `cctc_v1.0.17`. It includes the follow-up fixes for REDCap 17.5.6, the e-Consent required-fields popup wait, the 2026-10-29 sync for 17.5.7, `*` wildcards in downloaded-file names (for the edoc ids 17.5.7 adds to ZIP exports), and `I ... icon labeled "X"` matching an icon whose own title is "X" (e.g. the branching logic "eye" icon on a data entry field).
+- **Current CCTC tag:** `cctc_v1.0.20`. It includes the follow-up fixes for REDCap 17.5.6, the e-Consent required-fields popup wait, the 2026-10-29 sync for 17.5.7, `*` wildcards in downloaded-file names (for the edoc ids 17.5.7 adds to ZIP exports), and `I ... icon labeled "X"` matching an icon whose own title is "X" (e.g. the branching logic "eye" icon on a data entry field). Since `cctc_v1.0.17`:
+  - `cctc_v1.0.18` closes the required-fields dialog before clicking a survey option, and uploads into the hidden file input of the Online Designer CSV import dialogs.
+  - `cctc_v1.0.19` uses that upload path only when one of those dialogs is open.
+  - `cctc_v1.0.20` clicks the replacement when REDCap rebuilds a button just before it is clicked (D.120.0100).
 - **Kept over upstream during the sync:** CCTC's headless/CI hardening (overlay and dialog waits, survey-open handling, field-fill retry, ACE Logic Editor value).
 
 ## How do we test the tests?
